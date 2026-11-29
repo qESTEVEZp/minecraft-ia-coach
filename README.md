@@ -11,3 +11,11 @@ Asistente local para **Minecraft Java Edition** con calculos deterministas en Py
 1. Tener **Python 3.10+** y **Ollama** con un modelo local descargado.
 2. Ejecutar python web_coach.py dentro de la carpeta del proyecto.
 3. Abrir la URL local en el navegador y recargar con Ctrl + F5.
+
+## Respaldo offline con SQLite y `docs_rag/`
+
+Cuando no hay un servidor LLM externo activo (como Ollama o una API remota), ni un cliente de Minecraft o conexi?n RCON en ejecuci?n, el sistema opera en **modo offline** combinando datos locales y documentos de referencia:
+
+* **Base de datos SQLite local:** Consulta tablas como `items` y `recetas` (creando tablas base si el entorno inicia vac?o) y registra consultas en `historial_offline` sin lanzar errores por tablas ausentes.
+* **Recuperaci?n documental (`docs_rag/`):** Busca fragmentos relevantes en archivos locales (como `arquitectura_sistema.md` y `guia_supervivencia_java.md`) para fundamentar respuestas sin acceso a internet.
+* **Interfaz web local (`web_coach.py`):** Sirve la aplicaci?n en `http://localhost:8080` con salida de consola segura en UTF-8 en Windows e ?conos de respaldo cuando no hay `.jar` del cliente.
