@@ -2371,7 +2371,7 @@ if __name__ == "__main__":
     inicializar_app()
     puerto = 8080
     ThreadingHTTPServer.allow_reuse_address = True
-    servidor = ThreadingHTTPServer(("127.0.0.1", puerto), CoachHTTPHandler)
+    servidor = ThreadingHTTPServer(("0.0.0.0", puerto), CoachHTTPHandler)
     url = f"http://localhost:{puerto}"
     print(f"🌐 Dashboard Web listo y estable en: {url}")
     webbrowser.open(url)
