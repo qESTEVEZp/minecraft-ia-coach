@@ -28,9 +28,21 @@ except ImportError:
         pass
 
 import minecraft_ai_coach as core
-import idioma_minecraft as i18n_mc
-import agente_cognitivo as agente_ai
-from config import rutas_base_minecraft
+try:
+    import idioma_minecraft as i18n_mc
+except Exception:
+    i18n_mc = None
+
+try:
+    import agente_cognitivo as agente_ai
+except Exception:
+    agente_ai = None
+
+try:
+    from config import rutas_base_minecraft
+except Exception:
+    def rutas_base_minecraft():
+        return []
 
 log = logging.getLogger(__name__)
 
@@ -2369,10 +2381,14 @@ def responder_con_rag_y_llm(mensaje, historial=None):
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     inicializar_app()
-    puerto = 8080
+    puerto = int(os.environ.get("PORT", 8080))
     ThreadingHTTPServer.allow_reuse_address = True
     servidor = ThreadingHTTPServer(("0.0.0.0", puerto), CoachHTTPHandler)
     url = f"http://localhost:{puerto}"
     print(f"🌐 Dashboard Web listo y estable en: {url}")
-    webbrowser.open(url)
+    if not os.environ.get("RAILWAY_ENVIRONMENT"):
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
     servidor.serve_forever()
