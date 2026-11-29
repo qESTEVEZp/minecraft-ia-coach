@@ -19,7 +19,25 @@ except ImportError:
     class HumanMessage(_Msg):
         pass
 
-from config import DB_PATH, SERVER_DIR, RCON_HOST, RCON_PORT, rcon_password, calcular_fase_dia
+try:
+    from config import DB_PATH, SERVER_DIR, RCON_HOST, RCON_PORT, rcon_password, calcular_fase_dia
+except ImportError:
+    from pathlib import Path as _Path
+    DB_PATH = str(_Path(__file__).resolve().parent / "coach_memory.db")
+    SERVER_DIR = ""
+    RCON_HOST = "127.0.0.1"
+    RCON_PORT = 25575
+    rcon_password = ""
+    def calcular_fase_dia(ticks: int) -> str:
+        t = int(ticks) % 24000
+        if t < 12000:
+            return "Dia"
+        elif t < 13800:
+            return "Atardecer"
+        elif t < 22200:
+            return "Noche"
+        else:
+            return "Amanecer"
 
 log = logging.getLogger(__name__)
 RCON_LOCK = threading.Lock()

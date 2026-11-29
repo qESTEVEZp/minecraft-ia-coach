@@ -3,7 +3,6 @@ import json
 import logging
 import os
 from rag_engine import MotorRAG
-
 _MOTOR_RAG = None
 def obtener_motor_rag():
     global _MOTOR_RAG
@@ -26,27 +25,21 @@ except ImportError:
         pass
     class HumanMessage(_Msg):
         pass
-
 import minecraft_ai_coach as core
 try:
     import idioma_minecraft as i18n_mc
 except Exception:
     i18n_mc = None
-
 try:
     import agente_cognitivo as agente_ai
 except Exception:
     agente_ai = None
-
 try:
     from config import rutas_base_minecraft
 except Exception:
     def rutas_base_minecraft():
         return []
-
 log = logging.getLogger(__name__)
-
-
 TRADUCCIONES_ES_MX = {
     "dirt": "Tierra", "grass_block": "Bloque de pasto", "coarse_dirt": "Tierra infértil",
     "cobblestone": "Piedra labrada", "cobbled_deepslate": "Pizarra profunda labrada",
@@ -90,27 +83,22 @@ TRADUCCIONES_ES_MX = {
     "elytra": "Élitros", "firework_rocket": "Cohete pirotécnico", "glass": "Cristal",
     "glass_bottle": "Frasco de cristal", "potion": "Poción", "experience_bottle": "Frasco con experiencia"
 }
-
 MADERAS_ES = {
     "oak": "roble", "spruce": "abeto", "birch": "abedul", "jungle": "jungla",
     "acacia": "acacia", "dark_oak": "roble oscuro", "mangrove": "mangle",
     "cherry": "cerezo", "bamboo": "bambú", "crimson": "carmesí", "warped": "distorsionado"
 }
-
 MATERIALES_ES = {
     "wooden": "madera", "stone": "piedra", "iron": "hierro",
     "golden": "oro", "diamond": "diamante", "netherite": "netherita", "leather": "cuero"
 }
-
 COLORES_ES = {
     "white": "blanca", "orange": "naranja", "magenta": "magenta", "light_blue": "azul claro",
     "yellow": "amarilla", "lime": "verde lima", "pink": "rosa", "gray": "gris",
     "light_gray": "gris claro", "cyan": "cian", "purple": "morada", "blue": "azul",
     "brown": "café", "green": "verde", "red": "roja", "black": "negra"
 }
-
 _CACHE_ITEMS_SQL = {}
-
 def cargar_cache_items_sql():
     if _CACHE_ITEMS_SQL:
         return
@@ -123,20 +111,18 @@ def cargar_cache_items_sql():
         conn.close()
     except Exception as e:
         log.warning("Error silenciado en cargar_cache_items_sql: %s", e)
-
 _IDIOMA_ACTIVO_CODE = "es_mx"
 _CATALOGO_MOJANG_OFICIAL = {}
-
-
 def inicializar_app():
     """Tareas de arranque con efectos secundarios (BD, idioma, texturas). Solo se llama al ejecutar el servidor."""
     global _IDIOMA_ACTIVO_CODE, _CATALOGO_MOJANG_OFICIAL
-    agente_ai.inicializar_tablas_memoria()
-    i18n_mc.sincronizar_bd_con_idioma()
-    _IDIOMA_ACTIVO_CODE = i18n_mc.detectar_idioma_juego()
-    _CATALOGO_MOJANG_OFICIAL = i18n_mc.cargar_diccionario_mojang(_IDIOMA_ACTIVO_CODE)
+    if agente_ai is not None and hasattr(agente_ai, 'inicializar_tablas_memoria'):
+        agente_ai.inicializar_tablas_memoria()
+    if i18n_mc is not None and hasattr(i18n_mc, 'sincronizar_bd_con_idioma'):
+        i18n_mc.sincronizar_bd_con_idioma()
+    _IDIOMA_ACTIVO_CODE = i18n_mc.detectar_idioma_juego() if (i18n_mc is not None and hasattr(i18n_mc, 'detectar_idioma_juego')) else 'es_mx'
+    _CATALOGO_MOJANG_OFICIAL = i18n_mc.cargar_diccionario_mojang(_IDIOMA_ACTIVO_CODE) if (i18n_mc is not None and hasattr(i18n_mc, 'cargar_diccionario_mojang')) else {}
     inicializar_indice_texturas()
-
 def refrescar_idioma_juego():
     global _IDIOMA_ACTIVO_CODE, _CATALOGO_MOJANG_OFICIAL, _CACHE_ITEMS_SQL
     nuevo_lang = i18n_mc.detectar_idioma_juego()
@@ -144,17 +130,14 @@ def refrescar_idioma_juego():
         _IDIOMA_ACTIVO_CODE = nuevo_lang
         _CATALOGO_MOJANG_OFICIAL = i18n_mc.cargar_diccionario_mojang(nuevo_lang)
         _CACHE_ITEMS_SQL = {}
-        i18n_mc.sincronizar_bd_con_idioma()
-
-
-
+        if i18n_mc is not None and hasattr(i18n_mc, 'sincronizar_bd_con_idioma'):
+            i18n_mc.sincronizar_bd_con_idioma()
 def traducir_item_es(item_id: str) -> str:
     clean = item_id.replace("minecraft:", "").strip().lower()
     if clean in _CATALOGO_MOJANG_OFICIAL:
         return _CATALOGO_MOJANG_OFICIAL[clean]
     if clean in TRADUCCIONES_ES_MX:
         return TRADUCCIONES_ES_MX[clean]
-
     for mad_en, mad_es in MADERAS_ES.items():
         if clean == f"{mad_en}_log": return f"Tronco de {mad_es}"
         if clean == f"stripped_{mad_en}_log": return f"Tronco de {mad_es} sin corteza"
@@ -167,7 +150,6 @@ def traducir_item_es(item_id: str) -> str:
         if clean == f"{mad_en}_stairs": return f"Escaleras de {mad_es}"
         if clean == f"{mad_en}_slab": return f"Losa de {mad_es}"
         if clean == f"{mad_en}_boat": return f"Bote de {mad_es}"
-
     for mat_en, mat_es in MATERIALES_ES.items():
         if clean == f"{mat_en}_pickaxe": return f"Pico de {mat_es}"
         if clean == f"{mat_en}_axe": return f"Hacha de {mat_es}"
@@ -178,30 +160,24 @@ def traducir_item_es(item_id: str) -> str:
         if clean == f"{mat_en}_chestplate": return f"Pechera de {mat_es}"
         if clean == f"{mat_en}_leggings": return f"Pantalones de {mat_es}"
         if clean == f"{mat_en}_boots": return f"Botas de {mat_es}"
-
     for col_en, col_es in COLORES_ES.items():
         if clean == f"{col_en}_bed": return f"Cama {col_es}"
         if clean == f"{col_en}_wool": return f"Lana {col_es}"
         if clean == f"{col_en}_carpet": return f"Alfombra {col_es}"
-
     if clean.endswith("_ore"):
         base = clean.replace("deepslate_", "").replace("_ore", "")
         nombres_mena = {"iron": "hierro", "gold": "oro", "copper": "cobre", "coal": "carbón", "diamond": "diamante", "emerald": "esmeralda", "lapis": "lapislázuli", "redstone": "redstone"}
         return f"Mena de {nombres_mena.get(base, base)}"
-
     cargar_cache_items_sql()
     if clean in _CACHE_ITEMS_SQL and _CACHE_ITEMS_SQL[clean]:
         return _CACHE_ITEMS_SQL[clean]
     return clean.replace("_", " ").capitalize()
-
 def traducir_inventario_dict(inv: dict) -> dict:
     salida = {}
     for k, v in (inv or {}).items():
         nombre_es = traducir_item_es(k)
         salida[nombre_es] = salida.get(nombre_es, 0) + v
     return salida
-
-
 DICCIONARIO_BUSQUEDA_ES = {
     "mesa": "crafting_table", "trabajo": "crafting_table", "crafteo": "crafting_table",
     "horno": "furnace", "alto horno": "blast_furnace", "ahumador": "smoker",
@@ -217,7 +193,6 @@ DICCIONARIO_BUSQUEDA_ES = {
     "repetidor": "repeater", "tnt": "tnt", "ojo de ender": "ender_eye", "maza": "mace",
     "soporte": "brewing_stand", "pociones": "brewing_stand", "catalejo": "spyglass"
 }
-
 PATRONES_COMPUESTOS_ES = [
     ("pico de netherita", "netherite_pickaxe"), ("pico de diamante", "diamond_pickaxe"),
     ("pico de hierro", "iron_pickaxe"), ("pico de piedra", "stone_pickaxe"), ("pico de madera", "wooden_pickaxe"),
@@ -234,12 +209,10 @@ PATRONES_COMPUESTOS_ES = [
     ("casco de hierro", "iron_helmet"), ("pechera de hierro", "iron_chestplate"),
     ("pantalones de hierro", "iron_leggings"), ("botas de hierro", "iron_boots")
 ]
-
 def buscar_receta_visual_sql(texto_consulta: str) -> dict | None:
     q = (texto_consulta or "").lower().strip()
     if not q:
         return None
-
     # 1. Prioridad máxima: frases compuestas de herramientas, bloques funcionales y equipo
     for frase_es, item_id in PATRONES_COMPUESTOS_ES:
         if re.search(rf"\b{re.escape(frase_es)}\b", q):
@@ -248,12 +221,10 @@ def buscar_receta_visual_sql(texto_consulta: str) -> dict | None:
                 primera = res_jei["entradas"][0]
                 primera["id_resultado"] = item_id
                 return primera
-
     # 2. Respaldo por tokens individuales si no hubo frase compuesta
     stop = {"como", "cómo", "hace", "hacer", "craftea", "crafteo", "fabrica", "fabricar", "donde", "dónde", "necesito", "para", "una", "uno", "unos", "unas", "los", "las", "del", "que", "qué", "con", "items", "tengo", "puedo", "diamante", "diamantes", "etapa"}
     tokens_raw = [t for t in re.findall(r"[a-záéíóúñ0-9_]+", q) if len(t) > 2 and t not in stop]
     tokens = [DICCIONARIO_BUSQUEDA_ES.get(t, t) for t in tokens_raw]
-
     for tok in tokens:
         res_jei = consultar_jei_sql(query=tok, modo="receta")
         if res_jei and res_jei.get("entradas") and res_jei["item_id"] != "crafting_table":
@@ -261,27 +232,22 @@ def buscar_receta_visual_sql(texto_consulta: str) -> dict | None:
             primera["id_resultado"] = res_jei["item_id"]
             return primera
     return None
-
 _JAR_TEXTURAS_PATH = None
 _INDICE_TEXTURAS_JAR = {}
 _CACHE_PNG = {}
 TEX_LOCK = threading.Lock()
-
 def inicializar_indice_texturas():
     global _JAR_TEXTURAS_PATH, _INDICE_TEXTURAS_JAR
     if _INDICE_TEXTURAS_JAR:
         return
-
     patrones = [os.path.join(base, "versions", "*", "*.jar") for base in rutas_base_minecraft()]
     patrones.append(os.path.join(os.environ.get("APPDATA", ""), "PrismLauncher", "libraries",
                                  "com", "mojang", "minecraft", "*", "*.jar"))
-
     candidatos = []
     for p in patrones:
         candidatos.extend(glob.glob(p))
     candidatos = [c for c in candidatos if os.path.isfile(c) and "server" not in os.path.basename(c).lower()]
     candidatos.sort(key=os.path.getmtime, reverse=True)
-
     for jar in candidatos:
         try:
             with zipfile.ZipFile(jar, "r") as zf:
@@ -311,20 +277,16 @@ def inicializar_indice_texturas():
             log.warning("Error silenciado en inicializar_indice_texturas: %s", e)
             continue
     print("⚠️ No se encontró un .jar cliente de Minecraft con texturas; se usarán íconos de respaldo.")
-
 def obtener_png_textura(item_id: str) -> bytes | None:
     clean = re.sub(r"[^a-z0-9_]", "", item_id.replace("minecraft:", "").lower())
     if not clean:
         return None
     if clean in _CACHE_PNG:
         return _CACHE_PNG[clean]
-
     if not _INDICE_TEXTURAS_JAR:
         inicializar_indice_texturas()
-
     if not _JAR_TEXTURAS_PATH or not _INDICE_TEXTURAS_JAR:
         return None
-
     ruta_zip = _INDICE_TEXTURAS_JAR.get(clean)
     if not ruta_zip:
         # Alias comunes entre ID de ítem y nombre de archivo de textura
@@ -344,7 +306,6 @@ def obtener_png_textura(item_id: str) -> bytes | None:
             "enchanting_table": "enchanting_table_top",
         }
         ruta_zip = _INDICE_TEXTURAS_JAR.get(alias.get(clean, ""))
-
     if ruta_zip:
         try:
             with TEX_LOCK:
@@ -354,13 +315,8 @@ def obtener_png_textura(item_id: str) -> bytes | None:
                     return data
         except Exception as e:
             log.warning("Error silenciado en obtener_png_textura: %s", e)
-
     _CACHE_PNG[clean] = None
     return None
-
-
-
-
 RECETAS_HORNO_JEI = [
     ("raw_iron", "iron_ingot", 1, "Funde Hierro crudo en un Horno o Alto horno."),
     ("iron_ore", "iron_ingot", 1, "Funde Mena de hierro en un Horno o Alto horno."),
@@ -382,7 +338,6 @@ RECETAS_HORNO_JEI = [
     ("ancient_debris", "netherite_scrap", 1, "Funde Escombros ancestrales (Y=15 del Nether) en Horno o Alto horno."),
     ("clay_ball", "brick", 1, "Funde Bola de arcilla en un Horno para hacer Ladrillos.")
 ]
-
 GUIAS_OBTENCION_NATURAL = {
     "oak_log": "Tala árboles de roble en bosques o llanuras (con la mano o con un Hacha).",
     "birch_log": "Tala árboles de abedul en bosques de abedules o bosques templados.",
@@ -419,18 +374,15 @@ GUIAS_OBTENCION_NATURAL = {
     "ender_pearl": "Derrota Endermen de noche o en el Bosque Distorsionado del Nether, o trueca oro con Piglins.",
     "blaze_rod": "Derrota Blazes en los generadores de las Fortalezas del Nether."
 }
-
 def _formatear_fila_receta_jei(receta_row, cur) -> dict:
     cur.execute("SELECT item_ingrediente, cantidad_requerida FROM receta_ingredientes WHERE id_receta = ?", (receta_row["id_receta"],))
     ings = cur.fetchall()
     patron = (receta_row["patron_visual"] or "").strip()
     filas_raw = [f.strip() for f in patron.split("/") if f.strip()] if "/" in patron else ([patron] if patron else [])
     matriz_ids = [[c.strip() for c in f_str.split("|")] for f_str in filas_raw]
-
     num_filas = len(matriz_ids)
     num_cols = max((len(r) for r in matriz_ids), default=1)
     tam_grid = 2 if (num_filas <= 2 and num_cols <= 2 and num_filas > 0) else 3
-
     grid_norm = []
     for r_idx in range(tam_grid):
         fila_out = []
@@ -442,7 +394,6 @@ def _formatear_fila_receta_jei(receta_row, cur) -> dict:
             else:
                 fila_out.append({"id": clean_id, "nombre": traducir_item_es(clean_id)})
         grid_norm.append(fila_out)
-
     res_id = receta_row["item_resultado"].replace("minecraft:", "").strip()
     return {
         "tipo": "crafteo",
@@ -457,19 +408,15 @@ def _formatear_fila_receta_jei(receta_row, cur) -> dict:
             for r in ings
         ]
     }
-
 def consultar_jei_sql(query: str = "", item_id: str = "", modo: str = "receta") -> dict:
     conn = core.conectar_sql()
     cur = conn.cursor()
-
     cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('items', 'recetas', 'receta_ingredientes')")
     if len(cur.fetchall()) < 3:
         conn.close()
         return {"ok": False, "error": "Tablas JEI no inicializadas en SQLite.", "entradas": []}
-
     target_id = (item_id or "").replace("minecraft:", "").strip().lower()
     q = (query or "").strip().lower()
-
     ALIAS_DIRECTOS_JEI = {
         "hierro": "iron_ingot", "lingote de hierro": "iron_ingot",
         "oro": "gold_ingot", "lingote de oro": "gold_ingot",
@@ -480,7 +427,6 @@ def consultar_jei_sql(query: str = "", item_id: str = "", modo: str = "receta") 
         "piedra": "cobblestone", "madera": "oak_planks", "tablones": "oak_planks",
         "cristal": "glass", "vidrio": "glass", "pan": "bread", "cama": "white_bed"
     }
-
     if not target_id and q:
         if q in ALIAS_DIRECTOS_JEI:
             target_id = ALIAS_DIRECTOS_JEI[q]
@@ -517,13 +463,10 @@ def consultar_jei_sql(query: str = "", item_id: str = "", modo: str = "receta") 
                 if row_i:
                     target_id = row_i["id_item"]
                     break
-
     if not target_id:
         target_id = "crafting_table"
-
     nombre_target = traducir_item_es(target_id)
     entradas = []
-
     if modo == "usos":
         # Buscar todas las recetas donde target_id es ingrediente
         cur.execute("""
@@ -541,7 +484,6 @@ def consultar_jei_sql(query: str = "", item_id: str = "", modo: str = "receta") 
             if firma not in vistos_patron:
                 vistos_patron.add(firma)
                 entradas.append(formateada)
-
         # Verificar si además se puede fundir en un Horno
         for inp, outp, cant, desc in RECETAS_HORNO_JEI:
             if inp == target_id:
@@ -607,7 +549,6 @@ def consultar_jei_sql(query: str = "", item_id: str = "", modo: str = "receta") 
                 if firma not in vistos_patron:
                     vistos_patron.add(firma)
                     entradas.append(formateada)
-
         # Si no tiene crafteo ni fundición (bloque natural/mineral), agregar tarjeta de recolección en el mundo
         if not entradas:
             guia_nat = GUIAS_OBTENCION_NATURAL.get(
@@ -625,7 +566,6 @@ def consultar_jei_sql(query: str = "", item_id: str = "", modo: str = "receta") 
                 "funde_a": funde_a,
                 "funde_nombre": traducir_item_es(funde_a) if funde_a else ""
             })
-
     # Generar catálogo filtrable estilo panel derecho de JEI (máx 42 ítems)
     filtro_cat = q if (q and not item_id) else ""
     cur.execute("SELECT id_item, nombre_display FROM items ORDER BY id_item ASC")
@@ -638,7 +578,6 @@ def consultar_jei_sql(query: str = "", item_id: str = "", modo: str = "receta") 
         catalogo_jei.append({"id": iid, "nombre": nom})
         if len(catalogo_jei) >= 42:
             break
-
     conn.close()
     return {
         "item_id": target_id,
@@ -647,7 +586,6 @@ def consultar_jei_sql(query: str = "", item_id: str = "", modo: str = "receta") 
         "entradas": entradas,
         "catalogo": catalogo_jei
     }
-
 LOCK_ESTADO = threading.Lock()
 _orig_obtener_tel_core = core.obtener_telemetria_completa
 def _obtener_tel_segura_offline():
@@ -678,7 +616,6 @@ ESTADO_APP = {
     "offline_z": 0,
     "memoria": []
 }
-
 MAPA_BIOMAS_WEB = {
     "jungla": "jungle", "selva": "jungle", "bambu": "bamboo_jungle",
     "cerezo": "cherry_grove", "cerezos": "cherry_grove",
@@ -690,7 +627,6 @@ MAPA_BIOMAS_WEB = {
     "cuevas frondosas": "lush_caves", "estalactitas": "dripstone_caves",
     "roble oscuro": "dark_forest", "abedul": "birch_forest", "oceano": "ocean"
 }
-
 HTML_DASHBOARD = r"""<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -727,7 +663,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-ui); }
   body { background: var(--chat-bg); color: var(--text); height: 100vh; height: 100dvh; display: flex; overflow: hidden; }
-
   /* 1. Barra Vertical de Íconos estilo WhatsApp Web */
   .wp-rail {
     width: 60px; min-width: 60px; background: var(--rail-bg);
@@ -745,7 +680,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   .rail-btn:hover { background: var(--hover); color: var(--text); }
   .rail-btn.active { background: var(--hover); color: var(--text); }
   .rail-btn svg { width: 22px; height: 22px; fill: currentColor; }
-
   .rail-badge {
     position: absolute; top: 2px; right: 1px;
     background: var(--wp-green); color: var(--ink);
@@ -759,7 +693,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
     background: var(--wp-green); border: 2px solid var(--rail-bg);
   }
   .rail-divider { width: 28px; height: 1px; background: var(--border); margin: 4px 0; }
-
   /* 2. Panel Lateral Desplegable tipo Lista de Chats */
   .wp-drawer {
     position: relative; width: 345px; min-width: 345px; background: var(--panel-bg);
@@ -768,7 +701,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
     transition: width 0.2s ease, min-width 0.2s ease, opacity 0.15s ease;
   }
   .wp-drawer.collapsed { width: 0; min-width: 0; border-right: none; opacity: 0; pointer-events: none; }
-
   .drawer-header {
     height: 60px; min-height: 60px; padding: 0 16px;
     background: var(--panel-bg); border-bottom: 1px solid var(--border);
@@ -778,14 +710,12 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   .drawer-body { padding: 12px 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
   .drawer-view { display: none; flex-direction: column; gap: 12px; }
   .drawer-view.active { display: flex; }
-
   /* Tarjetas internas del Drawer */
   .wp-card { background: var(--rail-bg); border-radius: var(--r-md); padding: 11px 12px; border: 1px solid rgba(255,255,255,0.04); }
   .wp-card h3 { font-size: var(--fs-sm); color: var(--wp-green); margin-bottom: 8px; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .tag { background: var(--panel-bg); border: 1px solid var(--border); padding: 4px 8px; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text); }
   .tag span { color: var(--wp-green); font-weight: 700; }
-
   .btn-wp {
     background: var(--wp-green); color: var(--ink); border: none;
     padding: 6px 12px; border-radius: var(--r-pill); font-size: var(--fs-sm);
@@ -797,7 +727,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
     padding: 5px 10px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
   }
   .btn-wp-ghost:hover { border-color: var(--wp-green); }
-
   /* Mesa de Crafteo Visual dentro del Drawer */
   .mc-bench {
     background: #c6c6c6; border: 3px solid #373737; border-top-color: #fff; border-left-color: #fff;
@@ -838,7 +767,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   .mc-slot-label { font-size: var(--fs-xs); font-weight: 700; color: #111; line-height: 1.05; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 2px; }
   .mc-count { position: absolute; bottom: 2px; right: 4px; font-size: var(--fs-sm); font-weight: 900; color: #fff; text-shadow: 1px 1px 0 #111; }
   .mc-arrow { font-size: 1.4rem; font-weight: 900; color: #4b4b4b; }
-
   /* Buscadores y Radar */
   .wp-search { display: flex; gap: 6px; }
   .wp-search input {
@@ -852,7 +780,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   }
   .radar-btn:hover { background: var(--hover); border-color: var(--wp-green); }
   .radar-result { background: rgba(0, 168, 132, 0.12); border: 1px solid rgba(0, 168, 132, 0.4); color: var(--text); padding: 9px; border-radius: var(--r-sm); font-size: var(--fs-base); line-height: 1.4; }
-
   /* 3. Área Principal de Chat tipo WhatsApp */
   .wp-chat { flex: 1; display: flex; flex-direction: column; background: var(--chat-bg); min-width: 0; position: relative; }
   .chat-header {
@@ -869,14 +796,12 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   .contact-text { min-width: 0; }
   .contact-title { font-size: var(--fs-md); font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
   .contact-sub { font-size: var(--fs-sm); color: var(--wp-green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
   .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .mode-pill {
     background: var(--panel-bg); border: 1px solid var(--border);
     padding: 5px 11px; border-radius: var(--r-pill); font-size: var(--fs-sm);
     font-weight: 700; cursor: pointer; color: var(--wp-green);
   }
-
   /* Fondo sutil tipo WhatsApp Dark */
   .chat-messages {
     flex: 1; overflow-y: auto; padding: 18px 6%;
@@ -887,7 +812,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   .msg { max-width: 78%; padding: 9px 13px 7px 13px; border-radius: var(--r-md); font-size: var(--fs-md); line-height: 1.5; position: relative; box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
   .msg-user { align-self: flex-end; background: var(--bubble-out); color: #e9edef; border-top-right-radius: 2px; white-space: pre-wrap; }
   .msg-ai { align-self: flex-start; background: var(--bubble-in); color: #e9edef; border-top-left-radius: 2px; }
-
   .msg-ai h3 { color: var(--diamond); font-size: var(--fs-md); margin: 8px 0 5px 0; border-bottom: 1px solid rgba(83,189,235,0.2); padding-bottom: 3px; }
   .msg-ai h3:first-child { margin-top: 0; }
   .msg-ai strong { color: var(--wp-green-hover); font-weight: 700; }
@@ -897,15 +821,12 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   .bullet-item { padding-left: 13px; position: relative; margin: 4px 0; }
   .bullet-item::before { content: "•"; color: var(--diamond); font-weight: bold; position: absolute; left: 2px; }
   .protip-box { background: rgba(245, 158, 11, 0.12); border-left: 3px solid var(--gold); padding: 7px 10px; border-radius: var(--r-sm); margin-top: 7px; color: #fef3c7; font-size: var(--fs-base); }
-
   .msg-meta { display: flex; justify-content: flex-end; align-items: center; gap: 5px; margin-top: 4px; font-size: var(--fs-xs); color: var(--muted); }
   .checks { color: var(--diamond); font-weight: 800; }
-
   /* Chips rápidos y Barra de entrada estilo WhatsApp */
   .quick-bar { padding: 7px 16px; display: flex; gap: 7px; overflow-x: auto; background: var(--panel-bg); border-top: 1px solid var(--border); }
   .chip { background: var(--rail-bg); border: 1px solid var(--border); color: var(--text); padding: 5px 11px; border-radius: var(--r-pill); font-size: var(--fs-sm); cursor: pointer; white-space: nowrap; }
   .chip:hover { border-color: var(--wp-green); color: var(--wp-green-hover); }
-
   .chat-footer {
     min-height: 62px; background: var(--panel-header);
     padding: 10px 16px; display: flex; align-items: center; gap: 10px;
@@ -921,8 +842,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   }
   .send-circle:hover { background: var(--wp-green-hover); }
   .send-circle svg { width: 20px; height: 20px; fill: currentColor; }
-
-
   /* Utilidades que sustituyen estilos inline repetidos */
   .row-gap { display: flex; gap: 6px; align-items: center; }
   .row-between { display: flex; justify-content: space-between; align-items: center; }
@@ -937,30 +856,25 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   .etapa-accion { font-size: var(--fs-base); color: var(--text); line-height: 1.4; margin-bottom: 8px; }
   .progress { background: var(--panel-bg); height: 5px; border-radius: var(--r-pill); overflow: hidden; margin-bottom: 8px; }
   .progress-bar { background: var(--wp-green); height: 100%; transition: width 0.3s ease; }
-
   /* Iconos SVG en botones */
   .ico { width: 16px; height: 16px; fill: currentColor; vertical-align: middle; flex-shrink: 0; }
   .btn-wp .ico { margin-right: 5px; }
   .avatar svg { width: 22px; height: 22px; fill: currentColor; }
-
   /* Estado "respondiendo" */
   .typing { display: inline-flex; gap: 4px; padding: 6px 2px; }
   .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: typing-pulse 1.2s infinite ease-in-out; }
   .typing i:nth-child(2) { animation-delay: 0.15s; }
   .typing i:nth-child(3) { animation-delay: 0.3s; }
   @keyframes typing-pulse { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
-
   /* Foco visible para teclado */
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   button:focus:not(:focus-visible), input:focus:not(:focus-visible) { outline: none; }
   .chat-footer input:focus-visible, .wp-search input:focus-visible { outline: 2px solid var(--wp-green); outline-offset: 0; }
   .mc-slot.clickable:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; transform: scale(1.04); z-index: 2; }
-
   /* Respeta a quien prefiere menos movimiento */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
-
   /* Diseño adaptable: panel lateral flotante en pantallas medianas y pequeñas */
   @media (max-width: 900px) {
     .wp-drawer { position: absolute; top: 0; bottom: 0; left: 60px; width: min(345px, calc(100vw - 60px)); min-width: 0; z-index: 25; box-shadow: 4px 0 18px rgba(0,0,0,0.45); }
@@ -976,16 +890,13 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
     .quick-bar { padding: 6px 10px; }
     .chat-footer { padding: 8px 10px; }
   }
-
   /* Encabezado del panel: el título se trunca en vez de chocar con los botones */
   .drawer-header { gap: 8px; }
   .drawer-header h2 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .drawer-header > div { flex-shrink: 0; }
-
   /* Scrollbars discretos */
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-thumb { background: #374045; border-radius: var(--r-sm); }
-
 /* Interruptor deslizante Online / Offline */
 .net-switch-wrap {
   display: inline-flex;
@@ -1045,8 +956,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   padding: 6px 8px;
   font-size: 12px;
 }
-
-
 .offline-struct-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1061,11 +970,9 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
 </style>
 </head>
 <body>
-
   <!-- 1. Barra Vertical de Íconos estilo WhatsApp Web -->
   <nav class="wp-rail">
     <div class="rail-group">
@@ -1073,26 +980,22 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
       <button class="rail-btn" id="rail-chat" title="Solo Chat (Ocultar panel lateral)" aria-label="Solo Chat (Ocultar panel lateral)" onclick="colapsarDrawer()">
         <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 10H6v-2h12v2zm0-3H6V7h12v2z"/></svg>
       </button>
-
       <!-- Ruta e Inventario -->
       <button class="rail-btn active" id="rail-inv" title="Ruta Survival e Inventario" aria-label="Ruta Survival e Inventario" onclick="toggleVistaDrawer('inv')">
         <svg viewBox="0 0 24 24"><path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm6 16H6V8h2v2c0 .55.45 1 1 1s1-.45 1-1V8h4v2c0 .55.45 1 1 1s1-.45 1-1V8h2v12z"/></svg>
         <span class="rail-badge" id="badge-etapa">1/5</span>
       </button>
-
       <!-- Crafteo Visual -->
       <button class="rail-btn" id="rail-craft" title="Crafteo Visual (Mesa 3×3 / 2×2)" aria-label="Crafteo Visual (Mesa 3×3 / 2×2)" onclick="toggleVistaDrawer('craft')">
         <svg viewBox="0 0 24 24"><path d="M4 4h4v4H4V4zm6 0h4v4h-4V4zm6 0h4v4h-4V4zM4 10h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4zM4 16h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4z"/></svg>
         <span class="rail-dot" id="dot-craft" style="display:none;"></span>
       </button>
-
       <!-- Radar -->
       <button class="rail-btn" id="rail-radar" title="Radar de Estructuras y Biomas" aria-label="Radar de Estructuras y Biomas" onclick="toggleVistaDrawer('radar')">
         <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-5.5-2.5l7.51-3.49L17.5 6.5 9.99 9.99 6.5 17.5zm5.5-6.6c.61 0 1.1.49 1.1 1.1s-.49 1.1-1.1 1.1-1.1-.49-1.1-1.1.49-1.1 1.1-1.1z"/></svg>
         <span class="rail-dot"></span>
       </button>
     </div>
-
     <div class="rail-group">
       <div class="rail-divider"></div>
       <!-- Sincronización Tiempo Real -->
@@ -1102,7 +1005,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
       </button>
     </div>
   </nav>
-
   <!-- 2. Panel Lateral Desplegable tipo WhatsApp -->
   <aside class="wp-drawer" id="wp-drawer">
     <div class="drawer-header">
@@ -1112,7 +1014,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
         <button class="btn-wp-ghost" title="Ocultar panel" aria-label="Ocultar panel" onclick="colapsarDrawer()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
       </div>
     </div>
-
     <div class="drawer-body">
       <!-- Vista 1: Ruta Survival e Inventario -->
       <div class="drawer-view active" id="view-inv">
@@ -1127,12 +1028,10 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
           <p id="etapa-accion" class="etapa-accion"></p>
           <div id="hud-alerts-grid" class="stack-5"></div>
         </div>
-
         <div class="wp-card">
           <h3>En tus bolsillos</h3>
           <div class="tags" id="inv-bolsillos"></div>
         </div>
-
         <div class="wp-card">
           <div class="row-between mb-7">
             <h3 class="m-0">Cofres y Ender</h3>
@@ -1141,7 +1040,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
           <div class="tags" id="inv-cofres"></div>
         </div>
       </div>
-
       <!-- Vista 2: Crafteo Visual estilo JEI (Just Enough Items) -->
       <div class="drawer-view" id="view-craft">
         <div class="wp-search">
@@ -1149,7 +1047,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
           <input type="text" id="input-receta" aria-label="Buscar bloque o ítem" placeholder="Buscar bloque o ítem (ej. horno, hierro, palo)..." oninput="filtrarCatalogoJEI()" onkeydown="if(event.key==='Enter') buscarRecetaManual()">
           <button class="btn-wp" onclick="buscarRecetaManual()">Buscar</button>
         </div>
-
         <div class="jei-toolbar">
           <div class="jei-item-head">
             <img id="jei-head-icon" src="/api/tex/crafting_table" onerror="this.style.display='none'">
@@ -1160,20 +1057,16 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
             <button class="jei-mode-btn" id="jei-btn-u" title="Ver qué se puede hacer con este bloque (U)" onclick="cambiarModoJEI('usos')">Usos (U)</button>
           </div>
         </div>
-
         <div id="craft-visual-container"></div>
-
         <div class="wp-card" id="craft-ing-list">
           <h3>Materiales / Detalles</h3>
           <div class="tags"></div>
         </div>
-
         <div>
           <p class="label-muted">Catálogo JEI · clic izq: receta · clic der: usos</p>
           <div class="jei-catalog-grid" id="jei-catalog-grid"></div>
         </div>
       </div>
-
       <!-- Vista 3: Radar -->
       <div class="drawer-view" id="view-radar">
         <div class="wp-search">
@@ -1192,7 +1085,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
       </div>
     </div>
   </aside>
-
   <!-- 3. Conversación Principal estilo WhatsApp -->
   <main class="wp-chat">
     <header class="chat-header">
@@ -1206,7 +1098,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
           <div class="contact-sub" id="hud-status-line">en línea • X=0, Y=64, Z=0 • <span id="ui-fase-dia">☀️ Día</span> • ❤️ 20/20 • 🍖 20/20</div>
         </div>
       </div>
-
       <div class="header-actions">
         <button class="mode-pill" id="btn-modo-toggle" onclick="alternarModo()">Guía extrema</button>
         <div class="net-switch-wrap" id="switch-offline" role="switch" aria-checked="true" tabindex="0" title="Alternar conexi?n con Minecraft (Online / Offline)" onclick="alternarModoOffline()">
@@ -1215,21 +1106,18 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
         </div>
       </div>
     </header>
-
     <div class="chat-messages" id="chat-box">
       <div class="msg msg-ai">
         <p><strong>¡Listo para jugar!</strong> Usa los íconos de la izquierda para abrir tu <strong>Inventario</strong>, la <strong>Mesa de Crafteo Visual</strong> o el <strong>Radar</strong>, o escríbeme aquí como en un chat.</p>
         <div class="msg-meta"><span>Coach IA</span> <span class="checks">✓✓</span></div>
       </div>
     </div>
-
     <div class="quick-bar">
       <button class="chip" onclick="enviarConsulta('¿Qué hago ahora mismo según mi etapa?')">¿Qué hago ahora?</button>
       <button class="chip" onclick="enviarConsulta('¿Qué puedo fabricar en mi Mesa de trabajo o fundir en el Horno con lo que tengo?')">Mesa y horno</button>
       <button class="chip" onclick="enviarConsulta('¿Cómo consigo Mending rápido con aldeanos?')">Conseguir Mending</button>
       <button class="chip" onclick="enviarConsulta('¿En qué capa Y debo minar diamantes y hierro?')">Capas de minería</button>
     </div>
-
     <footer class="chat-footer">
       <input type="text" id="input-chat" aria-label="Mensaje para el coach" placeholder="Escribe un mensaje al Coach..." onkeydown="if(event.key==='Enter') enviarConsulta()">
       <button class="send-circle" title="Enviar" aria-label="Enviar" onclick="enviarConsulta()">
@@ -1237,7 +1125,6 @@ HTML_DASHBOARD = r"""<!DOCTYPE html>
       </button>
     </footer>
   </main>
-
 <script>
 const ESTRUCTURAS = [
   ["1", "🏘️ Aldea"], ["3", "🔥 Fortaleza Nether"], ["4", "🗝️ Trial Chamber"],
@@ -1248,15 +1135,12 @@ const ESTRUCTURAS = [
   ["17", "⛵ Barco Naufragado"], ["18", "🧪 Cabaña Bruja"], ["19", "❄️ Iglú"],
   ["20", "🐷 Bastión Piglin"], ["21", "🏙️ End City"]
 ];
-
 let vistaActual = "inv";
 let modoInvasivoActual = true;
-
 let modoOfflineActual = true;
 window.addEventListener("DOMContentLoaded", () => {
   aplicarUIModoOffline(modoOfflineActual);
 });
-
 function aplicarUIModoOffline(offline) {
   modoOfflineActual = !!offline;
   const sw = document.getElementById("switch-offline");
@@ -1274,7 +1158,6 @@ function aplicarUIModoOffline(offline) {
     hud.style.color = "#8696a0";
   }
 }
-
 async function alternarModoOffline() {
   const nuevoOffline = !modoOfflineActual;
   aplicarUIModoOffline(nuevoOffline);
@@ -1290,7 +1173,6 @@ async function alternarModoOffline() {
     }
   } catch (e) {}
 }
-
 async function guardarSemillaMundo() {
   const inp = document.getElementById("input-seed-mundo");
   if (!inp) return;
@@ -1308,11 +1190,9 @@ async function guardarSemillaMundo() {
     agregarMensaje("? No se pudo guardar la semilla.", "ai");
   }
 }
-
 let tiempoRealActivo = true;
 let ocupado = false;
 const eventosDisparados = new Set();
-
 let jeiEstado = {
   itemId: "crafting_table",
   itemNombre: "Mesa de trabajo",
@@ -1321,7 +1201,6 @@ let jeiEstado = {
   indice: 0,
   historial: []
 };
-
 function toggleVistaDrawer(vista) {
   const drawer = document.getElementById("wp-drawer");
   const yaAbiertoMismaVista = !drawer.classList.contains("collapsed") && vistaActual === vista;
@@ -1331,21 +1210,17 @@ function toggleVistaDrawer(vista) {
   }
   abrirVistaDrawer(vista);
 }
-
 function abrirVistaDrawer(vista) {
   const drawer = document.getElementById("wp-drawer");
   vistaActual = vista;
   drawer.classList.remove("collapsed");
-
   ["chat", "inv", "craft", "radar"].forEach(v => {
     const btn = document.getElementById("rail-" + v);
     if (btn) btn.classList.toggle("active", v === vista);
   });
-
   ["inv", "craft", "radar"].forEach(v => {
     document.getElementById("view-" + v).classList.toggle("active", v === vista);
   });
-
   const titulos = {
     inv: "Ruta & Inventario",
     craft: "Crafteo Visual",
@@ -1356,7 +1231,6 @@ function abrirVistaDrawer(vista) {
   const dotCraft = document.getElementById("dot-craft");
   if (vista === "craft" && dotCraft) dotCraft.style.display = "none";
 }
-
 function colapsarDrawer() {
   document.getElementById("wp-drawer").classList.add("collapsed");
   ["inv", "craft", "radar"].forEach(v => {
@@ -1366,7 +1240,6 @@ function colapsarDrawer() {
   const railChat = document.getElementById("rail-chat");
   if (railChat) railChat.classList.add("active");
 }
-
 function initRadar() {
   const grid = document.getElementById("radar-grid");
   if (!grid) return;
@@ -1379,7 +1252,6 @@ function initRadar() {
     grid.appendChild(b);
   });
 }
-
 function renderTags(containerId, obj) {
   const el = document.getElementById(containerId);
   if (!el) return;
@@ -1390,7 +1262,6 @@ function renderTags(containerId, obj) {
   }
   el.innerHTML = entries.map(([k, v]) => `<div class="tag">${k} <span>x${v}</span></div>`).join("");
 }
-
 function renderTagsInteractivos(containerId, listaItems, fallbackObj) {
   const el = document.getElementById(containerId);
   if (!el) return;
@@ -1404,7 +1275,6 @@ function renderTagsInteractivos(containerId, listaItems, fallbackObj) {
   }
   renderTags(containerId, fallbackObj);
 }
-
 function iconoItemMC(id) {
   if (!id) return "";
   const k = id.toLowerCase();
@@ -1439,14 +1309,12 @@ function iconoItemMC(id) {
   if (k.includes("string") || k.includes("bow")) return "🏹";
   return "📦";
 }
-
 function renderIconoMC(id) {
   if (!id) return "";
   const clean = id.replace("minecraft:", "").toLowerCase();
   const em = iconoItemMC(clean);
   return `<img class="mc-tex" src="/api/tex/${clean}" alt="${clean}" onerror="this.outerHTML='<span style=font-size:1.35rem>${em}</span>'">`;
 }
-
 async function fetchConTimeout(url, opciones = {}, ms = 45000) {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), ms);
@@ -1459,7 +1327,6 @@ async function fetchConTimeout(url, opciones = {}, ms = 45000) {
     throw e;
   }
 }
-
 async function abrirEnJEI(itemId, modo = "receta", query = "", guardarHistorial = true) {
   if (guardarHistorial && jeiEstado.itemId && (jeiEstado.itemId !== itemId || jeiEstado.modo !== modo)) {
     jeiEstado.historial.push({ itemId: jeiEstado.itemId, modo: jeiEstado.modo });
@@ -1467,7 +1334,6 @@ async function abrirEnJEI(itemId, modo = "receta", query = "", guardarHistorial 
   }
   const backBtn = document.getElementById("jei-back-btn");
   if (backBtn) backBtn.disabled = jeiEstado.historial.length === 0;
-
   try {
     const res = await fetchConTimeout("/api/jei", {
       method: "POST",
@@ -1479,12 +1345,10 @@ async function abrirEnJEI(itemId, modo = "receta", query = "", guardarHistorial 
     jeiEstado.modo = data.modo;
     jeiEstado.entradas = data.entradas || [];
     jeiEstado.indice = 0;
-
     if (itemId || query) abrirVistaDrawer("craft");
     actualizarCabeceraJEI();
     renderizarEntradaActualJEI();
     renderizarCatalogoJEI(data.catalogo || []);
-
     if (modo === "usos" && data.item_nombre && !ocupado) {
       const listaCraftUsos = (data.entradas || [])
         .map(e => e.nombre_resultado)
@@ -1500,24 +1364,20 @@ async function abrirEnJEI(itemId, modo = "receta", query = "", guardarHistorial 
     }
   } catch (e) {}
 }
-
 function jeiVolverAtras() {
   if (!jeiEstado.historial.length) return;
   const prev = jeiEstado.historial.pop();
   abrirEnJEI(prev.itemId, prev.modo, "", false);
 }
-
 function cambiarModoJEI(nuevoModo) {
   abrirEnJEI(jeiEstado.itemId, nuevoModo, "", true);
 }
-
 function moverPaginaJEI(delta) {
   const total = jeiEstado.entradas.length;
   if (total <= 1) return;
   jeiEstado.indice = (jeiEstado.indice + delta + total) % total;
   renderizarEntradaActualJEI();
 }
-
 function actualizarCabeceraJEI() {
   const img = document.getElementById("jei-head-icon");
   if (img) {
@@ -1531,12 +1391,10 @@ function actualizarCabeceraJEI() {
   if (btnR) btnR.classList.toggle("active", jeiEstado.modo === "receta");
   if (btnU) btnU.classList.toggle("active", jeiEstado.modo === "usos");
 }
-
 function renderizarEntradaActualJEI() {
   const cont = document.getElementById("craft-visual-container");
   const ingBox = document.getElementById("craft-ing-list");
   if (!cont || !ingBox) return;
-
   const total = jeiEstado.entradas.length;
   if (!total) {
     cont.innerHTML = `
@@ -1549,7 +1407,6 @@ function renderizarEntradaActualJEI() {
     ingBox.innerHTML = `<h3>Utilidad en el Juego</h3><p style="font-size: var(--fs-base); color:var(--muted);">El Coach IA te explica su función directamente en el chat.</p>`;
     return;
   }
-
   const rec = jeiEstado.entradas[jeiEstado.indice];
   const pagerHtml = total > 1 ? `
     <div class="jei-pager">
@@ -1557,7 +1414,6 @@ function renderizarEntradaActualJEI() {
       <span>${jeiEstado.modo === "usos" ? "Uso" : "Receta"} ${jeiEstado.indice + 1} de ${total}</span>
       <button onclick="moverPaginaJEI(1)">▶</button>
     </div>` : "";
-
   if (rec.tipo === "horno") {
     cont.innerHTML = `
       <div class="mc-bench">
@@ -1593,7 +1449,6 @@ function renderizarEntradaActualJEI() {
     ingBox.innerHTML = `<h3>Proceso de Fundición</h3><p style="font-size: var(--fs-base); line-height:1.4;">${rec.descripcion}</p>`;
     return;
   }
-
   if (rec.tipo === "recoleccion") {
     const btnHorno = rec.funde_a
       ? `<div style="margin-top:8px;"><button class="btn-wp" onclick="abrirEnJEI('${rec.funde_a}', 'receta')">🔥 Fundir en Horno ➔ ${rec.funde_nombre}</button></div>`
@@ -1611,7 +1466,6 @@ function renderizarEntradaActualJEI() {
     ingBox.innerHTML = `<h3>Cómo Conseguirlo</h3><p style="font-size: var(--fs-base); line-height:1.4;">${rec.descripcion}</p>${btnHorno}`;
     return;
   }
-
   const cols = rec.tam_grid || 3;
   let slotsHtml = "";
   for (const fila of rec.grid) {
@@ -1627,7 +1481,6 @@ function renderizarEntradaActualJEI() {
       }
     }
   }
-
   cont.innerHTML = `
     <div class="mc-bench">
       ${pagerHtml}
@@ -1647,7 +1500,6 @@ function renderizarEntradaActualJEI() {
         </div>
       </div>
     </div>`;
-
   const tags = (rec.ingredientes || []).map(i =>
     `<div class="tag tag-clickable" role="button" tabindex="0" title="Clic para ver cómo hacer ${i.nombre}"
       onclick="abrirEnJEI('${i.id}', 'receta')"
@@ -1655,7 +1507,6 @@ function renderizarEntradaActualJEI() {
   ).join("");
   ingBox.innerHTML = `<h3>Materiales necesarios (clic para inspeccionar)</h3><div class="tags">${tags || '<span class="muted">Sin datos</span>'}</div>`;
 }
-
 function renderizarCatalogoJEI(lista) {
   const grid = document.getElementById("jei-catalog-grid");
   if (!grid || !lista || !lista.length) return;
@@ -1667,7 +1518,6 @@ function renderizarCatalogoJEI(lista) {
     </div>`
   ).join("");
 }
-
 let _timerFiltroJEI = null;
 function filtrarCatalogoJEI() {
   clearTimeout(_timerFiltroJEI);
@@ -1676,25 +1526,21 @@ function filtrarCatalogoJEI() {
     abrirEnJEI("", "receta", q, false);
   }, 300);
 }
-
 function buscarRecetaManual() {
   const q = document.getElementById("input-receta").value.trim();
   if (q) abrirEnJEI("", "receta", q, true);
 }
-
 function renderizarRecetaVisual(rec) {
   if (rec && rec.id_resultado) {
     abrirEnJEI(rec.id_resultado, "receta", "", true);
   }
 }
-
 async function actualizarTelemetria() {
   try {
     const res = await fetchConTimeout("/api/telemetria", {}, 5000);
     const data = await res.json();
     const t = data.telemetria;
     const fase = t.fase_dia || "\u2600\ufe0f D\u00eda";
-
     
     if (typeof data.modo_offline === "boolean" && data.modo_offline !== modoOfflineActual) {
       aplicarUIModoOffline(data.modo_offline);
@@ -1703,16 +1549,13 @@ async function actualizarTelemetria() {
     if (inpSeed && data.seed && data.seed.toLowerCase() !== "toy") {
       inpSeed.value = data.seed;
     }
-
     document.getElementById("db-stats").textContent = `${data.idioma_juego || "Español (México)"}`;
     document.getElementById("hud-status-line").textContent =
       (data.modo_offline || modoOfflineActual) ? "OFFLINE" : (`en línea • X=${t.x}, Y=${t.y}, Z=${t.z} • ${fase} • ❤️ ${t.vida} • 🍖 ${t.hambre}`);
     document.getElementById("hud-status-line").style.color = t.es_noche ? "var(--red)" : "var(--wp-green)";
-
     document.getElementById("estado-cofres").textContent = t.estado_cofres || "0 cofres";
     renderTagsInteractivos("inv-bolsillos", t.inv_bolsillos_jei, t.inv_bolsillos);
     renderTagsInteractivos("inv-cofres", t.inv_cofres_jei, t.inv_cofres);
-
     if (data.ruta_obj) {
       const r = data.ruta_obj;
       document.getElementById("badge-etapa").textContent = `${r.num_etapa}/5`;
@@ -1720,7 +1563,6 @@ async function actualizarTelemetria() {
       document.getElementById("etapa-titulo").textContent = r.titulo_etapa;
       document.getElementById("etapa-bar").style.width = `${r.num_etapa * 20}%`;
       document.getElementById("etapa-accion").textContent = r.accion_corta;
-
       const pills = [];
       if (r.aldea) {
         pills.push(`<div style="background:rgba(83,189,235,0.12); border:1px solid rgba(83,189,235,0.3); padding:6px 8px; border-radius: var(--r-sm); font-size: var(--fs-sm);"><strong>Aldea:</strong> X=${r.aldea.x}, Z=${r.aldea.z} (${r.aldea.dist}m ${r.aldea.rumbo})</div>`);
@@ -1731,19 +1573,16 @@ async function actualizarTelemetria() {
       </div>`);
       document.getElementById("hud-alerts-grid").innerHTML = pills.join("");
     }
-
     verificarEventosProactivos(data);
   } catch (e) {
     document.getElementById("hud-status-line").textContent = (data.modo_offline || modoOfflineActual) ? "OFFLINE" : ("desconectado del servidor Python...");
     document.getElementById("hud-status-line").style.color = "var(--red)";
   }
 }
-
 function toggleTiempoReal() {
   tiempoRealActivo = !tiempoRealActivo;
   document.getElementById("dot-rt").style.background = tiempoRealActivo ? "var(--wp-green)" : "var(--muted)";
 }
-
 async function alternarModo() {
   modoInvasivoActual = !modoInvasivoActual;
   const btn = document.getElementById("btn-modo-toggle");
@@ -1754,7 +1593,6 @@ async function alternarModo() {
     actualizarTelemetria();
   } catch (e) {}
 }
-
 async function escanearCofres() {
   if (ocupado) return;
   ocupado = true;
@@ -1772,12 +1610,10 @@ async function escanearCofres() {
     ocupado = false;
   }
 }
-
 function formatearMarkdownPro(texto) {
   let html = texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   html = html.replace(/\*(.+?)\*/g, "<em>$1</em>");
-
   const lineas = html.split("\n");
   const salida = [];
   for (let linea of lineas) {
@@ -1798,11 +1634,9 @@ function formatearMarkdownPro(texto) {
   }
   return salida.join("");
 }
-
 function horaActual() {
   return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
-
 function agregarMensaje(texto, tipo, meta = "", recetaVis = null) {
   const box = document.getElementById("chat-box");
   const div = document.createElement("div");
@@ -1821,19 +1655,16 @@ function agregarMensaje(texto, tipo, meta = "", recetaVis = null) {
   box.scrollTop = box.scrollHeight;
   return div;
 }
-
 async function enviarConsulta(textoForzado = null, radarInfo = "") {
   if (ocupado) return;
   const input = document.getElementById("input-chat");
   const pregunta = textoForzado || input.value.trim();
   if (!pregunta) return;
   if (!textoForzado) input.value = "";
-
   ocupado = true;
   agregarMensaje(pregunta, "user");
   const loading = agregarMensaje("", "ai");
   loading.innerHTML = '<span class="typing" role="status" aria-label="El coach está respondiendo"><i></i><i></i><i></i></span>';
-
   try {
     const res = await fetchConTimeout("/api/chat", {
       method: "POST",
@@ -1851,12 +1682,10 @@ async function enviarConsulta(textoForzado = null, radarInfo = "") {
     ocupado = false;
   }
 }
-
 async function verificarEventosProactivos(data) {
   if (!data.modo_invasivo || ocupado) return;
   const tel = data.telemetria;
   const ruta = data.ruta || "";
-
   if (tel.es_noche && !eventosDisparados.has("noche_activa")) {
     eventosDisparados.add("noche_activa");
     await lanzarGuiaProactiva(
@@ -1866,7 +1695,6 @@ async function verificarEventosProactivos(data) {
   } else if (!tel.es_noche && eventosDisparados.has("noche_activa")) {
     eventosDisparados.delete("noche_activa");
   }
-
   const mEtapa = ruta.match(/ETAPA\s+(\d+)/);
   if (mEtapa) {
     const claveEtapa = "etapa_" + mEtapa[1];
@@ -1878,7 +1706,6 @@ async function verificarEventosProactivos(data) {
     }
   }
 }
-
 async function lanzarGuiaProactiva(promptInterno) {
   if (ocupado) return;
   ocupado = true;
@@ -1899,12 +1726,10 @@ async function lanzarGuiaProactiva(promptInterno) {
     ocupado = false;
   }
 }
-
 function buscarBioma() {
   const b = document.getElementById("input-bioma").value.trim();
   if (b) ejecutarRadar("2", b);
 }
-
 async function ejecutarRadar(opcion, bioma) {
   if (ocupado) return;
   ocupado = true;
@@ -1927,11 +1752,9 @@ async function ejecutarRadar(opcion, bioma) {
     ocupado = false;
   }
 }
-
 setInterval(() => {
   if (tiempoRealActivo && !ocupado && !modoOfflineActual) actualizarTelemetria();
 }, 3000);
-
 initRadar();
 abrirEnJEI("crafting_table", "receta", "", false);
 actualizarTelemetria();
@@ -1950,7 +1773,6 @@ if (window.matchMedia("(max-width: 900px)").matches) {
 </body>
 </html>
 """
-
 MAPA_ESTRUCTURAS_CHAT_OFFLINE = [
     (("naufragio", "barco hundido", "shipwreck"), "shipwreck"),
     (("end city", "ciudad del end", "shulker", "elitros", "elytra"), "end_city"),
@@ -1971,7 +1793,6 @@ MAPA_ESTRUCTURAS_CHAT_OFFLINE = [
     (("mansion", "mansi?n", "evocador"), "mansion"),
     (("portal en ruinas", "ruined portal"), "ruined_portal"),
 ]
-
 def _extraer_coords_texto(texto: str, def_x: int, def_z: int) -> tuple[int, int]:
     m_xz = re.search(r"x\s*[:=]?\s*(-?\d+).*?z\s*[:=]?\s*(-?\d+)", texto, re.IGNORECASE)
     if m_xz:
@@ -1980,12 +1801,10 @@ def _extraer_coords_texto(texto: str, def_x: int, def_z: int) -> tuple[int, int]
     if m_par:
         return int(m_par.group(1)), int(m_par.group(2))
     return def_x, def_z
-
 def procesar_intencion_offline_chat(mensaje: str) -> str | None:
     """Intercepta semillas y consultas de estructuras en modo Offline antes de invocar al LLM."""
     txt = mensaje.strip()
     low = txt.lower()
-
     # A. Detectar si el usuario esta entregando su semilla en el chat
     m_seed = re.search(
         r"(?:mi\s+)?(?:semilla|seed)(?:\s+(?:del\s+mundo|es))?\s*[:=]?\s*(-?\d{4,25}|[a-zA-Z0-9_.-]{3,32})",
@@ -2002,7 +1821,6 @@ def procesar_intencion_offline_chat(mensaje: str) -> str | None:
                 "Ya puedes preguntarme d?nde queda cualquier **Stronghold**, **Aldea**, **Fortaleza**, "
                 "**Basti?n**, **Ancient City**, **Trial Chambers** o **Slime Chunk** (puedes incluir tus coordenadas `X, Z` en la pregunta)."
             )
-
     # B. Detectar si pregunta ubicacion de alguna estructura soportada por Chunk Base Offline
     pide_ubicacion = any(
         w in low for w in ("donde", "d?nde", "ubicacion", "ubicaci?n", "coordenada", "buscar", "encuentro", "queda", "cerca", "chunk", "seed", "semilla")
@@ -2012,7 +1830,6 @@ def procesar_intencion_offline_chat(mensaje: str) -> str | None:
         if any(a in low for a in aliases):
             estructura_detectada = clave
             break
-
     if estructura_detectada and (pide_ubicacion or estructura_detectada in ("stronghold", "slime_chunk")):
         semilla = core.obtener_semilla_sql()
         if not semilla:
@@ -2031,13 +1848,10 @@ def procesar_intencion_offline_chat(mensaje: str) -> str | None:
             f"{res_cb}\n\n"
             f"*(C?lculo realizado offline desde `X={ox}, Z={oz}`. Si est?s en otra posici?n, dime por ejemplo: `d?nde queda el stronghold desde X=500 Z=-300`)*."
         )
-
     return None
-
 class CoachHTTPHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
-
     def _enviar_json(self, payload: dict, status: int = 200):
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         try:
@@ -2048,7 +1862,6 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
             self.wfile.write(raw)
         except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
             log.debug("Cliente HTTP cerro la conexion antes de recibir la respuesta.")
-
     def do_GET(self):
         if self.path == "/":
             raw = HTML_DASHBOARD.encode("utf-8")
@@ -2069,7 +1882,6 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
                 self.wfile.write(png)
             else:
                 self.send_error(404)
-
         elif self.path == "/api/telemetria":
             with LOCK_ESTADO:
                 if ESTADO_APP.get("modo_offline"):
@@ -2115,11 +1927,10 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
                 "modo_invasivo": ESTADO_APP["modo_invasivo"],
                 "modo_offline": ESTADO_APP.get("modo_offline", False),
                 "seed": semilla_actual,
-                "idioma_juego": i18n_mc.NOMBRES_IDIOMAS_HUMANOS.get(_IDIOMA_ACTIVO_CODE, _IDIOMA_ACTIVO_CODE)
+                "idioma_nombre": _IDIOMA_ACTIVO_CODE,
             })
         else:
             self.send_error(404)
-
     def _leer_json(self) -> dict:
         try:
             length = int(self.headers.get("Content-Length", 0) or 0)
@@ -2136,13 +1947,11 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
         if not isinstance(data, dict):
             raise ValueError("Se esperaba un objeto JSON")
         return data
-
     def _enviar_error(self, status: int, mensaje: str):
         try:
             self._enviar_json({"error": mensaje}, status)
         except Exception as e:
             log.debug("No se pudo enviar el error al cliente: %s", e)
-
     def do_POST(self):
         try:
             body = self._leer_json()
@@ -2155,9 +1964,7 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
             log.warning("Error silenciado en do_POST: %s", e)
             log.exception("Error procesando %s", self.path)
             self._enviar_error(500, "Error interno del coach. Revisa la consola de Python para ver el detalle.")
-
     def _despachar(self, body: dict):
-
         if self.path == "/api/modo":
             if "modo_invasivo" in body:
                 ESTADO_APP["modo_invasivo"] = bool(body.get("modo_invasivo", True))
@@ -2168,7 +1975,6 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
             if "offline_z" in body:
                 ESTADO_APP["offline_z"] = int(body.get("offline_z", 0) or 0)
             self._enviar_json({"ok": True, "modo_offline": ESTADO_APP["modo_offline"]})
-
         elif self.path == "/api/seed":
             seed_in = str(body.get("seed", "")).strip()
             ESTADO_APP["offline_x"] = int(body.get("offline_x", 0) or 0)
@@ -2176,25 +1982,21 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
             guardada = core.guardar_semilla_sql(seed_in)
             msg = f"?? Semilla guardada en SQLite: {guardada}" if guardada else "?? Semilla vac?a."
             self._enviar_json({"ok": bool(guardada), "seed": guardada, "mensaje": msg})
-
         elif self.path == "/api/escanear":
             with LOCK_ESTADO:
                 tel = core.obtener_telemetria_completa()
                 msg = core.escanear_y_registrar_cofres(tel["x"], tel["y"], tel["z"])
             self._enviar_json({"mensaje": msg})
-
         elif self.path == "/api/jei":
             q = str(body.get("query", "")).strip()
             iid = str(body.get("item_id", "")).strip()
             modo = str(body.get("modo", "receta")).strip()
             res_jei = consultar_jei_sql(query=q, item_id=iid, modo=modo)
             self._enviar_json(res_jei)
-
         elif self.path == "/api/receta":
             q = str(body.get("query", "")).strip()
             rec = buscar_receta_visual_sql(q)
             self._enviar_json({"receta": rec})
-
         elif self.path == "/api/radar":
             with LOCK_ESTADO:
                 if ESTADO_APP.get("modo_offline"):
@@ -2235,7 +2037,6 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
                 else:
                     resultado = core.ejecutar_radar(opcion, tel)
             self._enviar_json({"resultado": resultado})
-
         elif self.path == "/api/chat":
             pregunta = str(body.get("pregunta", "")).strip()
             if ESTADO_APP.get('modo_offline'):
@@ -2248,11 +2049,9 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
             radar_info = str(body.get("radar_info", "")).strip()
             if radar_info:
                 pregunta = f"{pregunta} (Datos Radar: {radar_info})"
-
             t0 = time.time()
             tel = core.obtener_telemetria_completa()
-            nombre_idioma_actual = i18n_mc.NOMBRES_IDIOMAS_HUMANOS.get(_IDIOMA_ACTIVO_CODE, _IDIOMA_ACTIVO_CODE)
-
+            nombre_idioma_actual = _IDIOMA_ACTIVO_CODE
             def radar_bridge(objetivo: str) -> str:
                 obj_l = objetivo.lower().strip()
                 mapa_est = {
@@ -2264,8 +2063,8 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
                 }
                 clave = mapa_est.get(obj_l, obj_l)
                 return core.enviar_rcon(f"locate structure minecraft:{clave}")
-
-            resp, tools_usadas, receta_id_tool = agente_ai.ejecutar_agente_cognitivo(
+            if agente_ai is not None and hasattr(agente_ai, 'ejecutar_agente_cognitivo'):
+                resp, tools_usadas, receta_id_tool = agente_ai.ejecutar_agente_cognitivo(
                 pregunta=pregunta,
                 tel=tel,
                 idioma_humano=nombre_idioma_actual,
@@ -2273,11 +2072,24 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
                 traducir_fn=traducir_item_es,
                 rcon_exec_fn=core.enviar_rcon,
                 radar_fn=radar_bridge
-            )
-
+                )
+            else:
+                tools_usadas, receta_id_tool = [], None
+                _q = pregunta if 'pregunta' in locals() else (body.get('mensaje', '') if isinstance(body, dict) else '')
+                try:
+                    _rag_local = MotorRAG('docs_rag')
+                    _hits = _rag_local.buscar(str(_q), top_k=3)
+                    _partes = []
+                    for _item in (_hits or []):
+                        _fuente = _item.get('fuente', 'doc') if isinstance(_item, dict) else 'doc'
+                        _texto = (_item.get('texto', '') if isinstance(_item, dict) else str(_item)).strip()
+                        if _texto:
+                            _partes.append('[' + str(_fuente) + '] ' + _texto)
+                    resp = '\n\n'.join(_partes) if _partes else 'Modo offline activo: consulta procesada localmente sin conexion a LLM externo.'
+                except Exception:
+                    resp = 'Modo offline activo: sin conexion a LLM externo.'
             dt = round(time.time() - t0, 2)
             auditoria_txt = f"🧠 Tools: {', '.join(tools_usadas)}" if tools_usadas else "⚡ Respuesta directa"
-
             receta_vis = None
             if receta_id_tool:
                 res_j = consultar_jei_sql(item_id=receta_id_tool, modo="receta")
@@ -2286,18 +2098,14 @@ class CoachHTTPHandler(BaseHTTPRequestHandler):
                     receta_vis["id_resultado"] = receta_id_tool
             if not receta_vis:
                 receta_vis = buscar_receta_visual_sql(pregunta) or buscar_receta_visual_sql(resp)
-
             self._enviar_json({
                 "respuesta": resp,
                 "tiempo": dt,
                 "auditoria": auditoria_txt,
                 "receta_visual": receta_vis
             })
-
         else:
             self.send_error(404)
-
-
 def responder_con_rag_y_llm(mensaje, historial=None):
     rag = obtener_motor_rag()
     hallazgos = rag.buscar(mensaje, top_k=3)
@@ -2308,18 +2116,15 @@ def responder_con_rag_y_llm(mensaje, historial=None):
         if h["fuente"] not in fuentes:
             fuentes.append(h["fuente"])
         contexto_partes.append(f"[{etiqueta}]: {h['texto']}")
-
     contexto_rag = "\n".join(contexto_partes) if contexto_partes else "Sin fragmentos relevantes en docs_rag."
     base_url = os.environ.get("LLM_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     model_name = os.environ.get("LLM_MODEL", "llama3.1")
     api_key = os.environ.get("LLM_API_KEY", "").strip()
-
     prompt_sistema = (
         "Eres Minecraft IA Coach. Responde en espanol de forma clara y tecnica. "
         "Prioriza los fragmentos documentales RAG proporcionados y cita las fuentes usadas."
     )
     prompt_usuario = f"Contexto documental (RAG):\n{contexto_rag}\n\nPregunta del usuario: {mensaje}"
-
     try:
         import requests
         if base_url.endswith("/v1") or "/openai" in base_url:
@@ -2365,26 +2170,21 @@ def responder_con_rag_y_llm(mensaje, historial=None):
                     return contenido
     except Exception:
         pass
-
     if hallazgos:
         lineas = ["Respuesta basada en base documental local (RAG):"]
         for h in hallazgos:
             lineas.append(f"- **{h['fuente']}** (fragmento {h['fragmento']}): {h['texto']}")
         return "\n".join(lineas)
-
     return (
         "No encontre informacion especifica en `docs_rag` ni un servicio LLM activo en este entorno. "
         "Agrega documentos (.md, .txt o .pdf) en `docs_rag/` o configura `LLM_BASE_URL` / `LLM_MODEL`."
     )
-
-
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     inicializar_app()
     puerto = int(os.environ.get("PORT", 8080))
     ThreadingHTTPServer.allow_reuse_address = True
     print(f"Escuchando en 0.0.0.0:{puerto}", flush=True)
-
     servidor = ThreadingHTTPServer(("0.0.0.0", puerto), CoachHTTPHandler)
     url = f"http://localhost:{puerto}"
     print(f"🌐 Dashboard Web listo y estable en: {url}")
