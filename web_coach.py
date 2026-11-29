@@ -12,6 +12,85 @@ import logging
 import os
 from rag_engine import MotorRAG
 _MOTOR_RAG = None
+# --- RAZONAMIENTO OFFLINE LOCAL (RAG + SQLITE) ---
+def _responder_offline_local(consulta_texto, db_ruta="data/minecraft_coach.db"):
+    import os, re, sqlite3
+    q = (consulta_texto or "").strip()
+    q_low = q.lower()
+    partes = []
+    fuentes = []
+
+    # A) Consultar SQLite local (items y recetas)
+    try:
+        if os.path.exists(db_ruta):
+            conn = sqlite3.connect(db_ruta)
+            cur = conn.cursor()
+            tablas = {r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            palabras = [w for w in re.findall(r"[a-z0-9??????]+", q_low) if len(w) >= 3]
+            if "items" in tablas and palabras:
+                for p_w in palabras[:4]:
+                    rows = cur.execute(
+                        "SELECT nombre, categoria, altura_y, notas FROM items WHERE lower(nombre) LIKE ? OR lower(notas) LIKE ? LIMIT 2",
+                        (f"%{p_w}%", f"%{p_w}%"),
+                    ).fetchall()
+                    for nom, cat, alt, nots in rows:
+                        partes.append(f"- **{nom.title()}** ({cat}): {nots} {f'[Altura: {alt}]' if alt else ''}".strip())
+                        fuentes.append("sqlite:items")
+            if "recetas" in tablas and palabras:
+                for p_w in palabras[:4]:
+                    rows = cur.execute(
+                        "SELECT resultado, ingredientes, estacion FROM recetas WHERE lower(resultado) LIKE ? OR lower(ingredientes) LIKE ? LIMIT 2",
+                        (f"%{p_w}%", f"%{p_w}%"),
+                    ).fetchall()
+                    for res, ing, est in rows:
+                        partes.append(f"- **Receta de {res}** ({est}): {ing}")
+                        fuentes.append("sqlite:recetas")
+            conn.close()
+    except Exception:
+        pass
+
+    # B) Consultar documentos locales en docs_rag/
+    try:
+        rag = MotorRAG("docs_rag")
+        hits = rag.buscar(q, top_k=3) if q else []
+        for h in (hits or []):
+            src = h.get("fuente", "docs_rag") if isinstance(h, dict) else "docs_rag"
+            body_txt = (h.get("texto", "") if isinstance(h, dict) else str(h)).strip()
+            if body_txt:
+                partes.append(f"[{src}] {body_txt[:420]}")
+                fuentes.append(str(src))
+    except Exception:
+        pass
+
+    # C) Razonamiento estructurado local si no hubo coincidencias exactas
+    if not partes:
+        if any(k in q_low for k in ("diamante", "minar", "altura", "y =", "y=")):
+            partes.append("En Minecraft Java, la mayor concentracion de diamantes esta en capas profundas (alrededor de Y = -58 a -54, minimo cerca de Y = -59). Usa pico de hierro o superior e ilumina tuneles.")
+        elif any(k in q_low for k in ("craft", "receta", "hacer", "pico", "horno")):
+            partes.append("Para craftear en modo offline: revisa materiales base en mesa de crafteo (3x3) o inventario (2x2), priorizando herramientas de piedra/hierro y antorchas para exploracion segura.")
+        else:
+            partes.append(f"Modo offline activo sin LLM externo. Consulta analizada: '{q}'. Revisa la base local de items/recetas y las guias en docs_rag/ para referencias de supervivencia y arquitectura.")
+        fuentes.append("razonamiento_local")
+
+    # D) Registrar consulta en historial_offline si existe la tabla
+    try:
+        if os.path.exists(db_ruta):
+            conn = sqlite3.connect(db_ruta)
+            cur = conn.cursor()
+            tablas = {r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            if "historial_offline" in tablas and q:
+                respuesta_final = "\n".join(dict.fromkeys(partes))
+                cur.execute(
+                    "INSERT INTO historial_offline (pregunta, respuesta, fuente) VALUES (?, ?, ?)",
+                    (q[:500], respuesta_final[:2000], ", ".join(dict.fromkeys(fuentes))[:200]),
+                )
+                conn.commit()
+            conn.close()
+    except Exception:
+        pass
+
+    return "\n".join(dict.fromkeys(partes))
+
 def obtener_motor_rag():
     global _MOTOR_RAG
     if _MOTOR_RAG is None:
