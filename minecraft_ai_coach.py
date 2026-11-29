@@ -8,7 +8,16 @@ import time
 from contextlib import contextmanager
 from mcrcon import MCRcon
 from langchain_ollama import ChatOllama
-from langchain_core.messages import SystemMessage, HumanMessage
+try:
+    from langchain_core.messages import SystemMessage, HumanMessage
+except ImportError:
+    class _Msg:
+        def __init__(self, content=""):
+            self.content = content
+    class SystemMessage(_Msg):
+        pass
+    class HumanMessage(_Msg):
+        pass
 
 from config import DB_PATH, SERVER_DIR, RCON_HOST, RCON_PORT, rcon_password, calcular_fase_dia
 

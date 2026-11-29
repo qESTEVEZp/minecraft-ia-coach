@@ -16,7 +16,16 @@ import time
 import webbrowser
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from langchain_core.messages import SystemMessage, HumanMessage
+try:
+    from langchain_core.messages import SystemMessage, HumanMessage
+except ImportError:
+    class _Msg:
+        def __init__(self, content=""):
+            self.content = content
+    class SystemMessage(_Msg):
+        pass
+    class HumanMessage(_Msg):
+        pass
 
 import minecraft_ai_coach as core
 import idioma_minecraft as i18n_mc
