@@ -128,10 +128,7 @@ _IDIOMA_ACTIVO_CODE = "es_mx"
 _CATALOGO_MOJANG_OFICIAL = {}
 
 
-try:
-     inicializar_app()
- except Exception as exc:
-     logging.warning(f"inicializar_app con advertencia: {exc}"):
+def inicializar_app():
     """Tareas de arranque con efectos secundarios (BD, idioma, texturas). Solo se llama al ejecutar el servidor."""
     global _IDIOMA_ACTIVO_CODE, _CATALOGO_MOJANG_OFICIAL
     agente_ai.inicializar_tablas_memoria()
