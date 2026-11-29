@@ -128,7 +128,7 @@ _IDIOMA_ACTIVO_CODE = "es_mx"
 _CATALOGO_MOJANG_OFICIAL = {}
 
 
-def try:
+try:
      inicializar_app()
  except Exception as exc:
      logging.warning(f"inicializar_app con advertencia: {exc}"):
