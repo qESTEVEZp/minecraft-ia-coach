@@ -1,3 +1,11 @@
+import sys as _sys
+for _stream in (getattr(_sys, "stdout", None), getattr(_sys, "stderr", None)):
+    if _stream is not None and hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
 import glob
 import json
 import logging

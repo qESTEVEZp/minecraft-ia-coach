@@ -1,3 +1,11 @@
+import sys as _sys
+for _stream in (getattr(_sys, "stdout", None), getattr(_sys, "stderr", None)):
+    if _stream is not None and hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
 import logging
 import math
 import os
@@ -715,19 +723,19 @@ def auditar_zero_cheats(texto_coach: str) -> tuple[bool, str]:
     return veredicto.upper().startswith("APROBADO"), veredicto
 
 
-def resumen_estadisticas_sql() -> str:
-    if not os.path.exists(DB_NAME):
-        return "Base SQL no encontrada."
-    conn = conectar_sql()
-    cur = conn.cursor()
-    cur.execute("SELECT COUNT(*) FROM items")
-    n_items = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM recetas")
-    n_recetas = cur.fetchone()[0]
-    conn.close()
-    return f"{DB_NAME} | Ítems: {n_items} | Recetas SQL: {n_recetas}"
-
-
+def resumen_estadisticas_sql(*args, **kwargs):
+    import sqlite3
+    default = {'total_items': 0, 'total_recetas': 0, 'items': 0, 'recetas': 0, 'estado': 'offline'}
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        cur = conn.cursor()
+        tablas = {r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        total_items = cur.execute('SELECT COUNT(*) FROM items').fetchone()[0] if 'items' in tablas else 0
+        total_recetas = cur.execute('SELECT COUNT(*) FROM recetas').fetchone()[0] if 'recetas' in tablas else 0
+        conn.close()
+        return {'total_items': total_items, 'total_recetas': total_recetas, 'items': total_items, 'recetas': total_recetas, 'estado': 'ok'}
+    except Exception:
+        return default
 def obtener_estado_ruta_estructurado(telemetria: dict, modo_invasivo: bool) -> dict:
     inv = telemetria["inv_total"]
     items = set(inv.keys())
